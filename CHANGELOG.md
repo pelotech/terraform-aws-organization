@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/pelotech/terraform-aws-organization/compare/v0.3.1...v0.3.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **risk-alerts:** revert shipping forwarder.zip with the module ([#16](https://github.com/pelotech/terraform-aws-organization/issues/16)) ([ac58137](https://github.com/pelotech/terraform-aws-organization/commit/ac5813704c0ef8bcf59768bd30736c4524f83660))
+
 ## [0.3.1](https://github.com/pelotech/terraform-aws-organization/compare/v0.3.0...v0.3.1) (2026-12-05)
 
 
