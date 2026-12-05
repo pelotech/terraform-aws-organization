@@ -31,8 +31,6 @@
               terraform-docs
               # tests/forwarder.test.mjs
               nodejs_24
-              # modules/risk-alerts/build-forwarder.sh
-              zip
             ];
           };
         }
