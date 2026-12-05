@@ -51,7 +51,7 @@ If a step is missed, the module still applies cleanly and alerts for its own acc
 - **Webhooks.** Create an incoming webhook in the [Slack channel](https://api.slack.com/messaging/webhooks) or [Google Chat space](https://developers.google.com/workspace/chat/quickstart/webhooks) and pass its URL. The body is plain JSON with a single `text` field and no Slack-specific formatting, so anything else that accepts `{"text": "..."}` works too. The message reads: `AWS Health risk alert: AWS_RISK_CREDENTIALS_EXPOSED in account 111111111111 (us-east-1). Open AWS Health in that account for details.`
 - **One Lambda, in both partitions.** Webhooks go through a Node.js Lambda (`health-risk-alerts-forwarder`) with no dependencies and no build step. EventBridge API destinations would need no code, but GovCloud doesn't offer them, and one path is simpler than two.
   - If a webhook rejects the message, the invocation fails. That shows in the function's error metric and log group, and AWS retries it twice, so the webhooks that did accept it can get the alert up to three times.
-  - The Lambda's zip is built on the machine that runs Terraform, at plan and at apply, so nothing needs to be committed or uploaded separately.
+  - The Lambda's zip, `forwarder.zip`, is committed with the module, so it exists wherever Terraform runs: a fresh CI runner plans no change, and a saved plan applies on another machine. After editing `forwarder.mjs`, run `./build-forwarder.sh` and commit both; pre-commit fails if they differ.
 - **Webhook URLs are secrets.** Anyone who has one can post to the channel. Pass them from sensitive variables. They are stored in Terraform state and are visible to anyone who can read the Lambda's configuration in the account.
 - **Encryption.** The topic isn't encrypted at rest. EventBridge can't publish through the AWS managed SNS key, and the messages carry event metadata, not secrets.
 - **Testing.** A real RISK event can't be triggered on demand, so test the two ends: publish a message to the topic, and `curl` a `{"text": "test"}` body to each webhook URL.
@@ -79,14 +79,12 @@ The output is now `topic_arn` (was `risk_alerts_topic_arn`).
 | Name | Version |
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9.0 |
-| <a name="requirement_archive"></a> [archive](#requirement\_archive) | >= 2.8 |
 | <a name="requirement_aws"></a> [aws](#requirement\_aws) | >= 6.0 |
 
 ## Providers
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_archive"></a> [archive](#provider\_archive) | >= 2.8 |
 | <a name="provider_aws"></a> [aws](#provider\_aws) | >= 6.0 |
 
 ## Modules
@@ -99,7 +97,6 @@ The output is now `topic_arn` (was `risk_alerts_topic_arn`).
 
 | Name | Type |
 | ---- | ---- |
-| [archive_file.forwarder](https://registry.terraform.io/providers/hashicorp/archive/latest/docs/resources/file) | resource |
 | [aws_cloudwatch_event_rule.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_event_rule) | resource |
 | [aws_cloudwatch_event_target.forwarder](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_event_target) | resource |
 | [aws_cloudwatch_event_target.topic](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_event_target) | resource |

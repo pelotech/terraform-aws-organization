@@ -38,6 +38,14 @@ repos:
         entry: node --test tests/forwarder.test.mjs
         files: forwarder(\.test)?\.mjs$
         pass_filenames: false
+      # Rebuilds forwarder.zip; the hook fails if that changed it, so a zip
+      # that doesn't match forwarder.mjs can't be committed or pass CI.
+      - id: forwarder-zip
+        name: risk-alerts forwarder.zip matches forwarder.mjs
+        language: system
+        entry: modules/risk-alerts/build-forwarder.sh
+        files: ^modules/risk-alerts/(forwarder\.(mjs|zip)|build-forwarder\.sh)$
+        pass_filenames: false
   - repo: https://github.com/kjanat/actionlint
     rev: v1.17.1
     hooks:

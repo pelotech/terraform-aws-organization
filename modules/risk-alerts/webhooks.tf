@@ -12,17 +12,13 @@ locals {
   forwarder_count = nonsensitive(length(var.webhook_urls)) > 0 ? 1 : 0
 }
 
-# A resource, not the data source: the data source builds the zip at plan
-# time only, so a saved plan applied on another machine would not find it.
-resource "archive_file" "forwarder" {
-  count = local.forwarder_count
+# The zip used to be built here. It wrote to the path of the committed
+# forwarder.zip, so forget it rather than destroy it.
+removed {
+  from = archive_file.forwarder
 
-  type        = "zip"
-  output_path = "${path.module}/forwarder.zip"
-
-  source {
-    content  = file("${path.module}/forwarder.mjs")
-    filename = "index.mjs"
+  lifecycle {
+    destroy = false
   }
 }
 
@@ -70,14 +66,16 @@ resource "aws_iam_role_policy" "forwarder" {
 resource "aws_lambda_function" "forwarder" {
   count = local.forwarder_count
 
-  region           = local.region
-  function_name    = local.forwarder_name
-  description      = "Posts AWS Health RISK alerts to chat webhooks"
-  role             = aws_iam_role.forwarder[0].arn
-  runtime          = "nodejs24.x"
-  handler          = "index.handler"
-  filename         = archive_file.forwarder[0].output_path
-  source_code_hash = archive_file.forwarder[0].output_base64sha256
+  region        = local.region
+  function_name = local.forwarder_name
+  description   = "Posts AWS Health RISK alerts to chat webhooks"
+  role          = aws_iam_role.forwarder[0].arn
+  runtime       = "nodejs24.x"
+  handler       = "index.handler"
+  # Committed, built by build-forwarder.sh: it comes with the module, so a
+  # fresh runner plans no change and a saved plan applies anywhere.
+  filename         = "${path.module}/forwarder.zip"
+  source_code_hash = filebase64sha256("${path.module}/forwarder.zip")
   # Webhooks are tried in turn with a 5 second timeout each.
   timeout = 60
   tags    = var.tags
