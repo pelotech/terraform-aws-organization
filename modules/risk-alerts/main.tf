@@ -33,7 +33,7 @@ resource "aws_cloudwatch_event_rule" "this" {
 # SNS key, and these messages carry event metadata, not secrets.
 module "topic" {
   source  = "terraform-aws-modules/sns/aws"
-  version = "7.1.0"
+  version = "7.2.0"
 
   region = local.region
   name   = local.name
